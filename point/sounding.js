@@ -262,6 +262,23 @@ function _skewtShear(lv) {
     const mag = (a, b) => Math.round(Math.hypot(a[0] - b[0], a[1] - b[1]));
     return { shear01: mag(s, u1), shear06: mag(s, u6) };
 }
+// SCP and effective-layer STP (SPC formulations), shared with the Severe tab.
+function _scpStp(ML, MU, eff, esrh, ebwd) {
+    let scp = null, stp = null;
+    if (MU && esrh != null && ebwd != null) {
+        const sh = ebwd * _KT2MS;
+        const shT = sh > 20 ? 1 : sh < 10 ? 0 : sh / 20;
+        scp = (MU.cape / 1000) * (esrh / 50) * shT;
+    }
+    if (ML && eff && esrh != null && ebwd != null) {
+        const sh = ebwd * _KT2MS;
+        const shT = sh > 30 ? 1.5 : sh < 12.5 ? 0 : sh / 20;
+        const lclT = ML.lclZ < 1000 ? 1 : ML.lclZ > 2000 ? 0 : (2000 - ML.lclZ) / 1000;
+        const cinT = ML.cin > -50 ? 1 : ML.cin < -200 ? 0 : (200 + ML.cin) / 150;
+        stp = (ML.cape / 1500) * lclT * (esrh / 150) * shT * cinT;
+    }
+    return { scp, stp };
+}
 function _skewtCompute(lv) {
     const sfc = lv[0];
     const P = lv.map(l => l.pres), Z = lv.map(l => l.hght), Te = lv.map(l => l.tmpc + 273.15);
@@ -292,20 +309,7 @@ function _skewtCompute(lv) {
         }
     }
 
-    // ── Composites (SPC formulations) ──
-    let scp = null, stp = null;
-    if (MU && esrh != null && ebwd != null) {
-        const sh = ebwd * _KT2MS;
-        const shT = sh > 20 ? 1 : sh < 10 ? 0 : sh / 20;
-        scp = (MU.cape / 1000) * (esrh / 50) * shT;
-    }
-    if (ML && eff && esrh != null && ebwd != null) {
-        const sh = ebwd * _KT2MS;
-        const shT = sh > 30 ? 1.5 : sh < 12.5 ? 0 : sh / 20;
-        const lclT = ML.lclZ < 1000 ? 1 : ML.lclZ > 2000 ? 0 : (2000 - ML.lclZ) / 1000;
-        const cinT = ML.cin > -50 ? 1 : ML.cin < -200 ? 0 : (200 + ML.cin) / 150;
-        stp = (ML.cape / 1500) * lclT * (esrh / 150) * shT * cinT;
-    }
+    const { scp, stp } = _scpStp(ML, MU, eff, esrh, ebwd);
 
     return Object.assign({
         P, Z, Te, Tp: SB.Tp, Plcl: SB.Plcl,

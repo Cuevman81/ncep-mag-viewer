@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const S = require('./_load').load(['_Rd', '_esat', '_mixr', '_lclTempK', '_moistLapse', '_uv', '_KT2MS', '_thetaE', '_dewpFromW', '_coarsen',
     '_liftParcel', '_mlParcel', '_muParcel', '_effInflow', '_bunkers', '_srh', '_bulkShear', '_dcape', '_lapse', '_lapseP', '_wetBulb',
-    '_wbzHeight', '_heightOf', '_skewtShear', '_skewtCompute', 'SOUNDING_LEVELS', 'SOUNDING_MODELS', '_dewpointFromRh', '_modelSoundingProfile', '_nearestForecastIndex']);
+    '_wbzHeight', '_heightOf', '_skewtShear', '_scpStp', '_skewtCompute', 'SOUNDING_LEVELS', 'SOUNDING_MODELS', '_dewpointFromRh', '_modelSoundingProfile', '_nearestForecastIndex']);
 const near = (a, b, tol) => assert.ok(Math.abs(a - b) <= tol, `${a} vs ${b}`);
 
 test('dewpoint from RH: saturated equals temperature, 50% at 20 C is 9.3 C', () => {

@@ -43,7 +43,11 @@ The tabs along the top go beyond the MAG charts to forecasts for one place. Type
 
 ![The Model Comparison tab: 7-day temperature forecasts for Jackson, Mississippi from 11 models, with the run time of each model in the legend](docs/point-forecasts.png)
 
-*The Model Comparison tab, showing the 7-day temperature forecast for Jackson, MS. The Place box beside the tabs sets the location for all four point-forecast tabs.*
+*The Model Comparison tab, showing the 7-day temperature forecast for Jackson, MS. The Place box beside the tabs sets the location for every point-forecast tab.*
+
+![The Severe tab: SPC outlook and NWS alerts for one place, a table of peak storm ingredients from four models, and hourly charts](docs/severe.png)
+
+*The Severe tab for Irvine, CA on December 31, 2026, with SPC's Slight Risk for the next day.*
 
 | Tab | What it shows | Source |
 |---|---|---|
@@ -52,6 +56,7 @@ The tabs along the top go beyond the MAG charts to forecasts for one place. Type
 | MOS | GFS MOS (MAV), GFS Extended (MEX), LAMP, and NBM short and extended bulletins for the nearest airport that issues them (within 100 miles), or any station you type. A−/A+ changes the text size | Iowa Environmental Mesonet (MDL bulletins); NWS station list |
 | Soundings | HRRR or GFS forecast skew-T and hodograph for any hour, with SB/ML/MU parcels, shear, SRH, composites and thermodynamics. Forecast soundings only | Open-Meteo |
 | Winter | Snow (Kuchera or fixed ratio), sleet, flat and radial ice (FRAM) and precip type from RRFS, HRRR, RAP, GFS and ECMWF, with the NWS forecast, the odds of snow from three ensembles, and the previous runs | IEM BUFKIT, Open-Meteo, NWS |
+| Severe | Storm ingredients hour by hour from RRFS, HRRR, RAP and GFS (STP, SCP, CAPE, CIN, 0–6 km shear, 0–1 km helicity, and model rain), when each model peaks, plus the SPC outlook (Days 1–8) and NWS alerts for that spot | IEM BUFKIT, NOAA/SPC, NWS |
 
 Good to know:
 
@@ -59,11 +64,13 @@ Good to know:
 - NOAA's AI models (AIGFS, AIGEFS, HGEFS) publish no humidity, so they have no dewpoint line.
 - Winter amounts assume no melting or compaction, so they run high on warm ground. Model profiles come from the nearest BUFKIT site; sites more than 100 miles away are not used.
 - HRRR, RRFS and RAP are short-range, so their lines end early.
+- Severe shows ingredients, not a forecast of storms, and its alerts are only as fresh as the last load. **Do not rely on it for warnings.** SPC outlooks cover the lower 48 only.
+- Severe uses each model's full BUFKIT profile, so its values differ somewhat from Soundings, which has 16 levels. Its CAPE was checked against the models' own (December 2026 runs, Jackson, MS).
 - In Model Comparison an amber run time such as `29/12Z (2.2 days old)` means Open-Meteo has received no newer run of that model, so its line is out of date. `run ?` means the run time is not published.
 - The Iowa Environmental Mesonet moved to `iem.weather.im` in December 2026. The MOS and Winter tabs use the new address and fall back to the old one.
 - GFS in Model Comparison and Soundings is plain GFS (Open-Meteo `gfs_global`). Open-Meteo's `gfs_seamless` blend is HRRR for about the first two days over the lower 48, so it is not used.
 
-These tabs are copied from FX-Net NextGen, and use the same formulas.
+These tabs are copied from FX-Net NextGen and use the same formulas, except Severe, which was built here on the Soundings formulas.
 
 ## 🧪 Tests
 
@@ -72,7 +79,7 @@ These tabs are copied from FX-Net NextGen, and use the same formulas.
 ## 🛠 Tech Stack
 
 - **Frontend**: Vanilla HTML5, CSS3 (Glassmorphism UI), and Modern JavaScript.
-- **Data Source**: Live imagery via NOAA/NCEP Model Analyses and Guidance (MAG). Point forecasts from Open-Meteo.com (CC BY 4.0), the Iowa Environmental Mesonet and the National Weather Service; ZIP lookup by Zippopotam.us.
+- **Data Source**: Live imagery via NOAA/NCEP Model Analyses and Guidance (MAG). Point forecasts from Open-Meteo.com (CC BY 4.0), the Iowa Environmental Mesonet, the National Weather Service and its Storm Prediction Center; ZIP lookup by Zippopotam.us.
 - **Code**: `app.js` is the chart grid; `point/` holds the point-forecast tabs, one file each. A strict Content-Security-Policy in `index.html` lists every host the page may contact, so a new data source must be added there.
 - **Zero Dependencies**: Pure client-side application—no backend or external libraries required.
 

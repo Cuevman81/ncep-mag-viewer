@@ -1,5 +1,5 @@
 // Helpers shared by the point-forecast tabs (Model Comparison, MOS, Soundings,
-// Winter). Plain scripts in load order, no modules: common.js, the four tabs,
+// Winter, Severe). Plain scripts in load order, no modules: common.js, the tabs,
 // then tabs.js.
 //
 // Copied from FX-Net NextGen (app.js). Top-level names match so the two copies

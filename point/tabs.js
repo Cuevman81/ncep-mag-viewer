@@ -12,7 +12,8 @@ const VIEWS = {
     compare: { load: p => loadModelCompareAt(p.lat, p.lon, p.label), shown: () => renderModelCompare() },
     mos: { load: p => loadMos(mosTyped ? null : p) },
     soundings: { load: p => loadSkewtModel(p) },
-    winter: { load: p => loadWinterAt(p.lat, p.lon, p.label) }
+    winter: { load: p => loadWinterAt(p.lat, p.lon, p.label) },
+    severe: { load: p => loadSevereAt(p.lat, p.lon, p.label) }
 };
 
 // A saved place is used only if it is complete and on the globe.
@@ -101,6 +102,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initMosTab();
     initSoundingTab();
     initWinterTab();
+    initSevereTab();
     document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
     document.getElementById('placeGo').addEventListener('click', searchPlace);
     document.getElementById('placeInput').addEventListener('keydown', e => {

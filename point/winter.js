@@ -252,13 +252,14 @@ function winterRunMs(m, nowMs, back) {
     return Math.floor((nowMs - m.lag * H - off) / step) * step + off - back * step;
 }
 
-async function fetchWinterBufkit(m, lat, lon, skipFrom) {
+// `parse` turns the JSON into { lat, lon, steps }; the Severe tab passes its own.
+async function fetchWinterBufkit(m, lat, lon, skipFrom, parse = winterFromBufkit) {
     // Walk back until IEM has the run: a cycle takes 1-5 h to arrive.
     for (let back = 0; back < 4; back++) {
         const run = (skipFrom || winterRunMs(m, Date.now(), 0)) - back * m.every * 3600000;
         const r = await iemFetch(`${IEM_BUFKIT}?lat=${lat}&lon=${lon}&model=${m.id}&fall=1&runtime=${new Date(run).toISOString().substring(0, 16)}Z`);
         if (r.ok) {
-            const w = winterFromBufkit(await r.json());
+            const w = parse(await r.json());
             // IEM answers any point with its nearest site, however distant.
             const mi = Math.round(fcstMiles({ lat: w.lat, lon: w.lon }, { lat: +lat, lon: +lon }));
             if (mi > WINTER_MAX_MI) throw new Error(`nearest site ${mi} mi away`);
@@ -440,6 +441,24 @@ function winterNiceMax(v) {
     const p = Math.pow(10, Math.floor(Math.log10(v)));
     return [1, 2, 2.5, 4, 5, 10].map(k => k * p).find(x => x >= v - 1e-9);
 }
+// Shared with the Severe tab. A series drawn at the end of each hour bin, broken at gaps.
+function wxLine(a, X, Y, col, w, dash, op) {
+    let d = '', on = false;
+    a.forEach((val, i) => { if (val == null) { on = false; return; } d += `${on ? 'L' : 'M'}${X(i + 1).toFixed(1)} ${Y(val).toFixed(1)}`; on = true; });
+    return d ? `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ''} opacity="${op || 1}" stroke-linejoin="round"/>` : '';
+}
+// Vertical time grid across each [top, bottom] band, labels under y.
+function wxTimeAxis(v, X, bands, y) {
+    const n = v.hours, every = n <= 48 ? 3 : n <= 84 ? 6 : n <= 120 ? 12 : 24, grid = [];
+    for (let i = 0; i <= n; i++) {
+        const d = new Date(v.t0 + i * 3600000), hh = d.getUTCHours();
+        if (hh % every) continue;
+        bands.forEach(([a, b]) => grid.push(`<line x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="${a}" y2="${b}" class="${hh ? 'wx-g' : 'wx-d'}"/>`));
+        grid.push(`<text x="${X(i).toFixed(1)}" y="${y + 15}" text-anchor="middle" class="wx-a">${String(hh).padStart(2, '0')}Z</text>`);
+        if (!hh) grid.push(`<text x="${X(i).toFixed(1)}" y="${y + 29}" text-anchor="middle" class="wx-t">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()]} ${d.getUTCMonth() + 1}/${d.getUTCDate()}</text>`);
+    }
+    return grid.join('');
+}
 function winterChartsSvg(v) {
     const pw = WX_W - WX_L - WX_R, n = v.hours;
     const X = i => WX_L + i / n * pw;
@@ -475,11 +494,7 @@ function winterChartsSvg(v) {
         y += h + 3;
     });
     const stripBot = y;
-    const line = (a, Y, col, w, dash, op) => {
-        let d = '', on = false;
-        a.forEach((val, i) => { if (val == null) { on = false; return; } d += `${on ? 'L' : 'M'}${X(i + 1).toFixed(1)} ${Y(val).toFixed(1)}`; on = true; });
-        return d ? `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ''} opacity="${op || 1}" stroke-linejoin="round"/>` : '';
-    };
+    const line = (a, Y, ...style) => wxLine(a, X, Y, ...style);
     const charts = [];
     const accum = (key, title, dec, floor, ref) => {
         const vals = shown.concat(prevs).flatMap(r => r[key]).concat(nws && nws[key] ? nws[key] : []).filter(x => x != null);
@@ -528,18 +543,11 @@ function winterChartsSvg(v) {
         y = yt + H;
     }
     // shared time axis, drawn behind
-    const every = n <= 48 ? 3 : n <= 84 ? 6 : n <= 120 ? 12 : 24, grid = [], bands = [[18, stripBot - 3]].concat(charts);
-    for (let i = 0; i <= n; i++) {
-        const d = new Date(v.t0 + i * 3600000), hh = d.getUTCHours();
-        if (hh % every) continue;
-        bands.forEach(([a, b]) => grid.push(`<line x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="${a}" y2="${b}" class="${hh ? 'wx-g' : 'wx-d'}"/>`));
-        grid.push(`<text x="${X(i).toFixed(1)}" y="${y + 15}" text-anchor="middle" class="wx-a">${String(hh).padStart(2, '0')}Z</text>`);
-        if (!hh) grid.push(`<text x="${X(i).toFixed(1)}" y="${y + 29}" text-anchor="middle" class="wx-t">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()]} ${d.getUTCMonth() + 1}/${d.getUTCDate()}</text>`);
-    }
+    const grid = wxTimeAxis(v, X, [[18, stripBot - 3]].concat(charts), y);
     const Ht = y + 38;
-    return `<svg id="winter-svg" viewBox="0 0 ${WX_W} ${Ht}" role="img" aria-label="Winter precipitation charts">`
+    return `<svg id="winter-svg" class="wx-svg" viewBox="0 0 ${WX_W} ${Ht}" role="img" aria-label="Winter precipitation charts">`
         + '<defs><pattern id="wx-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#2a343e" stroke-width="2"/></pattern></defs>'
-        + out[0] + grid.join('') + out.slice(1).join('')
+        + out[0] + grid + out.slice(1).join('')
         + `<line id="winter-cross" y1="18" y2="${y}" stroke="#fff" stroke-opacity=".5" stroke-dasharray="3 3" visibility="hidden"/></svg>`;
 }
 
@@ -578,11 +586,13 @@ function renderWinter() {
         try { localStorage.setItem('ncep_winter_hidden', JSON.stringify([...winterHidden])); } catch (_) {}
         renderWinter();
     }));
-    attachWinterHover(v);
+    attachWxHover('winter', v, i => winterReadout(v, i));
 }
 
-function attachWinterHover(v) {
-    const svg = document.getElementById('winter-svg'), cross = document.getElementById('winter-cross'), out = document.getElementById('winter-readout');
+// Crosshair and readout for the `id`-svg, `id`-cross and `id`-readout elements.
+// `cells(i)` gives the HTML for hour bin i.
+function attachWxHover(id, v, cells) {
+    const svg = document.getElementById(`${id}-svg`), cross = document.getElementById(`${id}-cross`), out = document.getElementById(`${id}-readout`);
     if (!svg || !cross || !out) return;
     const idle = out.innerHTML;
     const read = e => {
@@ -592,17 +602,8 @@ function attachWinterHover(v) {
         if (i < 0 || i >= v.hours) return;
         const px = WX_L + (i + 1) / v.hours * (WX_W - WX_L - WX_R);
         cross.setAttribute('x1', px); cross.setAttribute('x2', px); cross.setAttribute('visibility', 'visible');
-        const end = v.t0 + (i + 1) * 3600000;
-        const cell = r => {
-            const liq = r.b.liq[i];
-            if (liq == null) return `<span class="wx-cell"><b data-fg="${r.m.color}">${esc(r.m.label)}</b> <span class="wx-dim">no data</span></span>`;
-            const kinds = liq < WINTER_MIN_RATE ? ['dry'] : ['snow', 'sleet', 'zr', 'rain'].filter(k => r.b[k][i] / liq >= 0.02).map(k => WINTER_TYPES[k].label.toLowerCase());
-            return `<span class="wx-cell"><b data-fg="${r.m.color}">${esc(r.m.label)}</b> ${kinds.join('/')} · ${r.b.t2[i] == null ? '—' : Math.round(r.b.t2[i] * 9 / 5 + 32) + '°'}`
-                + ` · sn ${winterAmt(r.snow[i], 1)}" sl ${winterAmt(r.sleet[i], 2)}" ice ${winterAmt(r.ice[i], 2)}"</span>`;
-        };
-        const loc = new Date(end).toLocaleString('en-US', { weekday: 'short', hour: 'numeric' });
-        out.innerHTML = `<b class="c-acc">${winterUtc(end)}</b> <span class="wx-dim">(${esc(loc)} local)</span> ${v.main.map(cell).join('')}`
-            + (v.nws && !v.nws.off ? `<span class="wx-cell"><b>NWS</b> sn ${winterAmt(v.nws.snow[i], 1)}" ice ${winterAmt(v.nws.ice[i], 2)}"</span>` : '');
+        const end = v.t0 + (i + 1) * 3600000, loc = new Date(end).toLocaleString('en-US', { weekday: 'short', hour: 'numeric' });
+        out.innerHTML = `<b class="c-acc">${winterUtc(end)}</b> <span class="wx-dim">(${esc(loc)} your time)</span> ${cells(i)}`;
         paint(out);
     };
     // Pointer events so a tap reads values on a phone too.
@@ -612,6 +613,17 @@ function attachWinterHover(v) {
         cross.setAttribute('visibility', 'hidden');
         out.innerHTML = idle;
     });
+}
+function winterReadout(v, i) {
+    const cell = r => {
+        const liq = r.b.liq[i];
+        if (liq == null) return `<span class="wx-cell"><b data-fg="${r.m.color}">${esc(r.m.label)}</b> <span class="wx-dim">no data</span></span>`;
+        const kinds = liq < WINTER_MIN_RATE ? ['dry'] : ['snow', 'sleet', 'zr', 'rain'].filter(k => r.b[k][i] / liq >= 0.02).map(k => WINTER_TYPES[k].label.toLowerCase());
+        return `<span class="wx-cell"><b data-fg="${r.m.color}">${esc(r.m.label)}</b> ${kinds.join('/')} · ${r.b.t2[i] == null ? '—' : Math.round(r.b.t2[i] * 9 / 5 + 32) + '°'}`
+            + ` · sn ${winterAmt(r.snow[i], 1)}" sl ${winterAmt(r.sleet[i], 2)}" ice ${winterAmt(r.ice[i], 2)}"</span>`;
+    };
+    return v.main.map(cell).join('')
+        + (v.nws && !v.nws.off ? `<span class="wx-cell"><b>NWS</b> sn ${winterAmt(v.nws.snow[i], 1)}" ice ${winterAmt(v.nws.ice[i], 2)}"</span>` : '');
 }
 
 function initWinterTab() {

@@ -9,7 +9,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 // Every point/*.js in load order, so a name is found whichever file it is in.
-const FILES = ['common.js', 'compare.js', 'mos.js', 'sounding.js', 'winter.js', 'tabs.js'];
+const FILES = ['common.js', 'compare.js', 'mos.js', 'sounding.js', 'winter.js', 'severe.js', 'tabs.js'];
 const LINES = FILES.flatMap(f => fs.readFileSync(path.join(__dirname, '..', 'point', f), 'utf8').split('\n'));
 
 function locate(name) {

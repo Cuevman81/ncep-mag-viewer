@@ -5,11 +5,11 @@
     <!-- GitHub Pages can't send headers, so the CSP lives here. It allows only this site's
          own script/CSS, Google Fonts, images from MAG plus the data: SVG arrows in style.css, and
          fetches to the point-forecast APIs (point/*.js). No inline script or style attributes. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; img-src 'self' data: https://mag.ncep.noaa.gov; connect-src 'self' https://api.open-meteo.com https://ensemble-api.open-meteo.com https://geocoding-api.open-meteo.com https://iem.weather.im https://mesonet.agron.iastate.edu https://api.weather.gov https://api.zippopotam.us; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; img-src 'self' data: https://mag.ncep.noaa.gov; connect-src 'self' https://api.open-meteo.com https://ensemble-api.open-meteo.com https://geocoding-api.open-meteo.com https://iem.weather.im https://mesonet.agron.iastate.edu https://api.weather.gov https://api.zippopotam.us https://mapservices.weather.noaa.gov; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; form-action 'none'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NCEP Model Guidance Viewer</title>
     <link rel="stylesheet" href="style.css?v=20261231">
-    <link rel="stylesheet" href="point/point.css?v=20261125">
+    <link rel="stylesheet" href="point/point.css?v=20261231b">
     <!-- Google Fonts for modern typography -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
@@ -21,6 +21,7 @@
             <button type="button" class="tab" data-view="mos">MOS</button>
             <button type="button" class="tab" data-view="soundings">Soundings</button>
             <button type="button" class="tab" data-view="winter">Winter</button>
+            <button type="button" class="tab" data-view="severe">Severe</button>
         </nav>
         <div class="place-bar" id="placeBar" hidden>
             <label for="placeInput">Place</label>
@@ -238,12 +239,28 @@
         <div class="pt-body" id="winter-body"></div>
     </section>
 
+    <section class="point-view" id="view-severe" aria-label="Severe Weather Ingredients" hidden>
+        <div class="pt-toolbar">
+            <label>Range
+                <select id="severe-hours" class="pt-ctl">
+                    <option value="24">24 h</option>
+                    <option value="48">48 h</option>
+                    <option value="84" selected>84 h (3.5 d)</option>
+                    <option value="120">120 h (5 d)</option>
+                </select>
+            </label>
+            <span id="severe-loc" class="pt-loc">—</span>
+        </div>
+        <div class="pt-body" id="severe-body"></div>
+    </section>
+
     <script src="app.js?v=20261231"></script>
-    <script src="point/common.js?v=20261231"></script>
+    <script src="point/common.js?v=20261231b"></script>
     <script src="point/compare.js?v=20261231"></script>
     <script src="point/mos.js?v=20261231"></script>
-    <script src="point/sounding.js?v=20261125b"></script>
-    <script src="point/winter.js?v=20261231"></script>
-    <script src="point/tabs.js?v=20261231"></script>
+    <script src="point/sounding.js?v=20261231b"></script>
+    <script src="point/winter.js?v=20261231b"></script>
+    <script src="point/severe.js?v=20261231b"></script>
+    <script src="point/tabs.js?v=20261231b"></script>
 </body>
 </html>
