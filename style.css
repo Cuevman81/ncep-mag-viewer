@@ -1,4 +1,5 @@
 :root {
+    color-scheme: dark; /* dark native scrollbars and menus */
     --bg-primary: #0f1115;
     --bg-secondary: #1a1d24;
     --bg-tertiary: #232730;
@@ -94,7 +95,8 @@ body {
     color: var(--text-primary);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
-    padding: 0.75rem;
+    padding: 0.75rem 2.25rem 0.75rem 0.75rem; /* room for the arrow */
+    text-overflow: ellipsis;
     font-size: 0.95rem;
     outline: none;
     transition: border-color 0.2s, box-shadow 0.2s;

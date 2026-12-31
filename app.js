@@ -2,7 +2,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // ============================================================================
     // MODEL CONFIGURATION
     // ----------------------------------------------------------------------------
-    // Verified against live mag.ncep.noaa.gov (MAG 7.1.0) on 2026-11-20.
+    // Verified against live mag.ncep.noaa.gov (MAG 7.1.0) on 2026-11-20, rechecked 2026-12-31.
     //   nested: GFS uses /data/{model}/{cyc}/{area}/{param}/{file}.gif
     //           others use FLAT /data/{model}/{cyc}/{file}.gif
     //   hourFmt 'HHHMM' is HRRR-only (sub-hourly graphics, hour stored as hhh + 00)
@@ -483,6 +483,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 td.addEventListener('mouseenter', handleCellHover);
                 td.addEventListener('click', handleCellClick);
                 td.addEventListener('focus', handleCellHover);
+                td.addEventListener('keydown', e => { if (e.key === 'Enter') openCell(currentCell || td); });
                 tr.appendChild(td);
             });
             tbody.appendChild(tr);
@@ -569,7 +570,9 @@ document.addEventListener('DOMContentLoaded', () => {
         loadImageForCell(cell);
     }
     function handleCellClick(e) {
-        const cell = e.currentTarget;
+        openCell(e.currentTarget);
+    }
+    function openCell(cell) {
         if (cell.classList.contains('disabled')) return;
         const url = buildImageUrl(cell.dataset.level, cell.dataset.hour);
         if (url) window.open(url, '_blank', 'noopener');
@@ -608,9 +611,8 @@ document.addEventListener('DOMContentLoaded', () => {
         buildGrid();
         updateCellAvailability();
         currentCell = null;
-        currentLoadingUrl = null;
+        clearViewer();
         placeholder.classList.add('active');
-        modelImage.classList.remove('loaded');
         saveSelections();
         checkRunProgress();
     });
@@ -626,9 +628,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (currentCell) {
                 currentCell.classList.add('active');
             } else {
+                clearViewer();
                 placeholder.classList.add('active');
-                modelImage.classList.remove('loaded');
-                currentLoadingUrl = null;
             }
         }
         if (currentCell) loadImageForCell(currentCell);
@@ -652,7 +653,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     paramSelect.addEventListener('change', () => {
         updateCellAvailability();
-        if (currentCell && !currentCell.classList.contains('disabled')) loadImageForCell(currentCell);
+        if (currentCell) loadImageForCell(currentCell);
         saveSelections();
     });
     densitySelect.addEventListener('change', () => {
@@ -661,9 +662,8 @@ document.addEventListener('DOMContentLoaded', () => {
         buildGrid();
         updateCellAvailability();
         currentCell = null;
-        currentLoadingUrl = null;
+        clearViewer();
         placeholder.classList.add('active');
-        modelImage.classList.remove('loaded');
         saveSelections();
     });
 
@@ -673,13 +673,21 @@ document.addEventListener('DOMContentLoaded', () => {
     function loadImageForCell(cell) {
         const url = buildImageUrl(cell.dataset.level, cell.dataset.hour);
         if (!url) {
+            clearViewer(); // or the previous chart would stay up under the new selection
+            placeholder.classList.remove('active');
             errorMsg.textContent = 'Parameter not available at this level for this model.';
             errorMsg.classList.add('active');
-            currentLoadingUrl = null;
             return;
         }
         log(url.split('/').pop());
         displayImage(url);
+    }
+    // Empty the viewer. Any load still in flight is ignored when it lands.
+    function clearViewer() {
+        currentLoadingUrl = null;
+        modelImage.classList.remove('loaded');
+        loadingSpinner.classList.remove('active');
+        errorMsg.classList.remove('active');
     }
     function displayImage(url) {
         if (currentLoadingUrl === url) return;

@@ -18,7 +18,7 @@
 //   hourly output invents freezing rain (code 3) at 40 F. Native steps only.
 // - AIGEFS "snowfall" is a 0 C cutoff added by Open-Meteo, so it is left out.
 
-const IEM_BUFKIT = 'https://mesonet.agron.iastate.edu/api/1/nws/bufkit.json';
+const IEM_BUFKIT = '/api/1/nws/bufkit.json';
 const WINTER_MODELS = [
     { id: 'RRFS',  label: 'RRFS',  color: '#ff4f6d', every: 6, off: 0, lag: 2 },
     { id: 'HRRR',  label: 'HRRR',  color: '#ff8a3c', every: 6, off: 0, lag: 1 },
@@ -256,7 +256,7 @@ async function fetchWinterBufkit(m, lat, lon, skipFrom) {
     // Walk back until IEM has the run: a cycle takes 1-5 h to arrive.
     for (let back = 0; back < 4; back++) {
         const run = (skipFrom || winterRunMs(m, Date.now(), 0)) - back * m.every * 3600000;
-        const r = await fetch(`${IEM_BUFKIT}?lat=${lat}&lon=${lon}&model=${m.id}&fall=1&runtime=${new Date(run).toISOString().substring(0, 16)}Z`);
+        const r = await iemFetch(`${IEM_BUFKIT}?lat=${lat}&lon=${lon}&model=${m.id}&fall=1&runtime=${new Date(run).toISOString().substring(0, 16)}Z`);
         if (r.ok) {
             const w = winterFromBufkit(await r.json());
             // IEM answers any point with its nearest site, however distant.

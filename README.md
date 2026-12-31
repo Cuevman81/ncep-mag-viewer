@@ -11,7 +11,7 @@ An interactive, high-performance web dashboard for visualizing NCEP Model Guidan
 - **Interactive Hover Grid**: Navigate through hundreds of forecast hours and multiple pressure levels just by moving your mouse. No clicking required.
 - **Smart Profile Mode**: Automatically resolves the most scientifically relevant product for each level (e.g., MSLP/Wind at surface, Vorticity at 500mb, Jets at 300mb).
 - **Run Progress Monitoring**: Real-time background scanning of NCEP servers to detect exactly how far the current model run has progressed, including a "Smart Freshness" check to prevent viewing yesterday's stale data.
-- **Keyboard Navigation**: Use arrow keys to explore the atmosphere and time-steps with precision.
+- **Keyboard Navigation**: Use arrow keys to explore the atmosphere and time-steps with precision; Enter opens the full-size image.
 - **Current NCEP Models**: GFS, AIGFS, RRFS, HRRR, RAP, and GEFS Mean/Spread (see the table below).
 - **Every MAG Region**: Each model offers all the regions MAG plots for it, grouped in the menu: CONUS and the six US sectors (Southeast, South Central, Northeast, North Central, Northwest, Southwest), Alaska, Hawaii and Puerto Rico; North America and the surrounding oceans; and the rest of the world (South America, Europe, Africa, Asia, India, Arctic, North Polar).
 - **Cross-Level Consistency**: Synchronized viewing allows you to maintain the same forecast hour while switching between atmospheric parameters.
@@ -59,6 +59,8 @@ Good to know:
 - NOAA's AI models (AIGFS, AIGEFS, HGEFS) publish no humidity, so they have no dewpoint line.
 - Winter amounts assume no melting or compaction, so they run high on warm ground. Model profiles come from the nearest BUFKIT site; sites more than 100 miles away are not used.
 - HRRR, RRFS and RAP are short-range, so their lines end early.
+- In Model Comparison an amber run time such as `29/12Z (2.2 days old)` means Open-Meteo has received no newer run of that model, so its line is out of date. `run ?` means the run time is not published.
+- The Iowa Environmental Mesonet moved to `iem.weather.im` in December 2026. The MOS and Winter tabs use the new address and fall back to the old one.
 - GFS in Model Comparison and Soundings is plain GFS (Open-Meteo `gfs_global`). Open-Meteo's `gfs_seamless` blend is HRRR for about the first two days over the lower 48, so it is not used.
 
 These tabs are copied from FX-Net NextGen, and use the same formulas.

@@ -44,7 +44,7 @@ function reloadView(name) {
 }
 
 function showView(name) {
-    if (!VIEWS[name]) name = 'charts';
+    if (!Object.hasOwn(VIEWS, name)) name = 'charts';
     currentView = name;
     Object.keys(VIEWS).forEach(v => { document.getElementById(`view-${v}`).hidden = v !== name; });
     document.querySelectorAll('.tab').forEach(b => {

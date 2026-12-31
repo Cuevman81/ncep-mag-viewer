@@ -21,6 +21,19 @@ function cacheBust(url) {
     return url + sep + '_cb=' + Date.now();
 }
 
+// Iowa Environmental Mesonet (MOS and BUFKIT). In Dec 2026 IEM moved from
+// mesonet.agron.iastate.edu to iem.weather.im. The old address answers with a
+// redirect that has no CORS header, so a browser cannot follow it. It is kept
+// as the fallback in case the new one stops answering.
+const IEM_HOSTS = ['https://iem.weather.im', 'https://mesonet.agron.iastate.edu'];
+async function iemFetch(path) {
+    let err;
+    for (const host of IEM_HOSTS) {
+        try { return await fetch(host + path); } catch (e) { err = e; }
+    }
+    throw new Error(`Iowa Environmental Mesonet is not answering (${err.message})`);
+}
+
 function fcstMiles(a, b) {
     const R = 3958.8, rad = Math.PI / 180;
     const dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
@@ -99,6 +112,18 @@ function _modelRunUsable(meta) {
     const interval = (meta.update_interval_seconds || 6 * 3600) * 1000;
     const age = Date.now() - init * 1000;
     return age > -3600 * 1000 && age <= 3 * interval + 6 * 3600 * 1000;
+}
+
+// Past that limit the cause is one of two, and they need opposite messages.
+// Within 16 days (the longest forecast) the stated run can still be what is on
+// the chart: Open-Meteo stopped updating the model. AIGEFS did on 2026-12-31,
+// and its last valid hour confirmed the 53-hour-old run. Older than that, the
+// stated run could not reach today, so only the metadata is frozen (CMC GEM).
+function _modelRunState(meta) {
+    if (_modelRunUsable(meta)) return 'ok';
+    const init = meta && meta.last_run_initialisation_time;
+    const age = init ? Date.now() - init * 1000 : NaN;
+    return age > 0 && age <= 16 * 864e5 ? 'late' : 'unknown';
 }
 
 // The page's CSP has no 'unsafe-inline' for styles, so a style attribute in

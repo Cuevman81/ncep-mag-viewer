@@ -109,9 +109,10 @@ async function fetchModelRuns() {
             const r = await fetch(cacheBust(`https://api.open-meteo.com/data/${m.runDir}/static/meta.json`));
             if (!r.ok) throw new Error(`HTTP ${r.status}`);
             const j = await r.json();
-            out[m.id] = _modelRunUsable(j)
-                ? { ok: true, init: j.last_run_initialisation_time, avail: j.last_run_availability_time }
-                : { ok: false, why: 'source has stopped publishing a current cycle time' };
+            const state = _modelRunState(j);
+            out[m.id] = state === 'unknown'
+                ? { ok: false, why: 'the source has stopped publishing a current run time for this model' }
+                : { ok: true, late: state === 'late', init: j.last_run_initialisation_time, avail: j.last_run_availability_time };
         } catch (e) {
             out[m.id] = { ok: false, why: e.message };
         }
@@ -236,12 +237,13 @@ function renderModelCompare() {
         let runHTML;
         if (r && r.ok) {
             const ageH = Math.max(0, (Date.now() - r.init * 1000) / 3600000);
-            runHTML = `<span class="mono" data-fg="${m.color}" `
+            const old = r.late ? ` (${(ageH / 24).toFixed(1)} days old)` : '';
+            runHTML = `<span class="mono${r.late ? ' c-warn' : ''}" ${r.late ? '' : `data-fg="${m.color}" `}`
                 + `title="${esc(m.label)} ${esc(m.runDir)} — initialised ${new Date(r.init * 1000).toISOString().replace('T', ' ').substring(0, 16)}Z, `
-                + `${ageH.toFixed(1)} h ago">${esc(_modelRunLabel(r.init))}</span>`;
+                + `${ageH.toFixed(1)} h ago${r.late ? '. No newer run has reached Open-Meteo, so this line is out of date' : ''}">${esc(_modelRunLabel(r.init) + old)}</span>`;
         } else {
             runHTML = `<span class="mono c-warn" `
-                + `title="Cycle time unavailable — ${esc((r && r.why) || 'no metadata')}. The forecast itself is current.">run ?</span>`;
+                + `title="Run time unknown: ${esc((r && r.why) || 'no metadata')}.">run ?</span>`;
         }
         const sw = document.createElement('button');
         sw.type = 'button';

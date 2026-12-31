@@ -84,7 +84,7 @@ async function nearestMosSites(pt) {
 
 // Bulletin rows, or null when IEM has none for this station and model.
 async function fetchMosRows(station, def) {
-    const res = await fetch(`https://mesonet.agron.iastate.edu/api/1/mos.json?station=${encodeURIComponent(station)}&model=${encodeURIComponent(def.id)}`);
+    const res = await iemFetch(`/api/1/mos.json?station=${encodeURIComponent(station)}&model=${encodeURIComponent(def.id)}`);
     if (res.status === 404) return null;
     if (!res.ok) throw new Error(`IEM HTTP ${res.status}`);
     const rows = (await res.json()).data || [];
