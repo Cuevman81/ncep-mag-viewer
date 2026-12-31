@@ -2,7 +2,7 @@
 
 An interactive, high-performance web dashboard for visualizing NCEP Model Guidance (MAG) meteorological charts. Designed for meteorologists who need fast, seamless access to forecast imagery across multiple atmospheric levels and forecast hours.
 
-![The Charts tab, first of five tabs along the top (Charts, Model Comparison, MOS, Soundings, Winter): the model guidance grid with the Region menu open, grouped into United States, North America & oceans, and World; the GFS 500 mb chart for Europe at +48 h; and the Status Log listing each chart loaded](docs/screenshot.png)
+![The Charts tab, first of six tabs along the top (Charts, Model Comparison, MOS, Soundings, Winter, Severe): the model guidance grid with the Region menu open, grouped into United States, North America & oceans, and World; the GFS 500 mb chart for Europe at +48 h; and the Status Log listing each chart loaded](docs/screenshot.png)
 
 *Hover over a cell in the grid to show that chart; here, the GFS 500 mb chart for Europe at +48 h. The Region menu (shown open) lists every region MAG plots for the selected model, and the Status Log at the bottom left lists each chart as it loads (drag its corner to make it taller). The tabs along the top open the [point forecasts](#-point-forecasts).*
 
